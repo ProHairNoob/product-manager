@@ -12,6 +12,7 @@ import (
 )
 
 var migrations = []string{
+	// Version 1
 	`CREATE TABLE IF NOT EXISTS products(
 	id UUID NOT NULL,
 	sku TEXT NOT NULL UNIQUE,
