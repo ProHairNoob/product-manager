@@ -25,6 +25,7 @@ var migrations = []string{
 var (
 	ErrSkuAlreadyExists = errors.New("SKU number already exists")
 	ErrUnexpected       = errors.New("Unexpected error")
+	ErrProductNotFound  = errors.New("Product not found")
 )
 
 func migrate(db *sql.DB) error {
@@ -88,4 +89,17 @@ func InsertProduct(dbConn *sql.DB, uuid string, sku string, title string, descri
 	}
 	return err
 }
-func DeleteProduct(dbConn *sql.DB)
+
+func DeleteProduct(dbConn *sql.DB, uuid string) error {
+	result, err := dbConn.Exec("DELETE FROM products WHERE uuid = ?", uuid)
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+	if n == 0 {
+		return ErrProductNotFound
+	}
+}
