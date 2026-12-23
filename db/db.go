@@ -77,7 +77,7 @@ func InitDB(dir string) (*sql.DB, error) {
 }
 
 func InsertProduct(dbConn *sql.DB, uuid string, sku string, title string, description string, quantity float64, unit string) error {
-	_, err := dbConn.Exec("INSERT INTO tasks (id,sku,title,description,quantity,unit) VALUES (?,?,?,?,?,?)", uuid, sku, title, description, quantity, unit)
+	_, err := dbConn.Exec("INSERT INTO products (id,sku,title,description,quantity,unit) VALUES (?,?,?,?,?,?)", uuid, sku, title, description, quantity, unit)
 	if err != nil {
 		var sqliteErr *sqlite.Error
 		if errors.As(err, *sqliteErr) && sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
@@ -88,3 +88,4 @@ func InsertProduct(dbConn *sql.DB, uuid string, sku string, title string, descri
 	}
 	return err
 }
+func DeleteProduct(dbConn *sql.DB)
