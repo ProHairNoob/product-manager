@@ -28,6 +28,15 @@ var (
 	ErrProductNotFound  = errors.New("Product not found")
 )
 
+type product struct {
+	ID          string  `json:"id"`
+	Title       string  `json:"title"`
+	Description string  `json:"description"`
+	Sku         string  `json:"sku"`
+	Quantity    float64 `json:""`
+	Unit        string  `json:"unit"`
+}
+
 func migrate(db *sql.DB) error {
 	var currentVersion int
 	if err := db.QueryRow("PRAGMA user_version;").Scan(&currentVersion); err != nil {
@@ -77,8 +86,24 @@ func InitDB(dir string) (*sql.DB, error) {
 	return db, err
 }
 
-func InsertProduct(dbConn *sql.DB, uuid string, sku string, title string, description string, quantity float64, unit string) error {
-	_, err := dbConn.Exec("INSERT INTO products (id,sku,title,description,quantity,unit) VALUES (?,?,?,?,?,?)", uuid, sku, title, description, quantity, unit)
+func InsertProduct(
+	dbConn *sql.DB,
+	uuid string,
+	sku string,
+	title string,
+	description string,
+	quantity float64,
+	unit string,
+) error {
+	_, err := dbConn.Exec(
+		"INSERT INTO products (id,sku,title,description,quantity,unit) VALUES (?,?,?,?,?,?)",
+		uuid,
+		sku,
+		title,
+		description,
+		quantity,
+		unit,
+	)
 	if err != nil {
 		var sqliteErr *sqlite.Error
 		if errors.As(err, *sqliteErr) && sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
@@ -102,4 +127,36 @@ func DeleteProduct(dbConn *sql.DB, uuid string) error {
 	if n == 0 {
 		return ErrProductNotFound
 	}
+	return err
+}
+
+func UpdateProduct(
+	dbConn *sql.DB,
+	uuid string,
+	sku string,
+	title string,
+	description string,
+	quantity float64,
+	unit string,
+) error {
+	result, err := dbConn.Exec(
+		"UPDATE products SET sku = ?,title = ?,description = ? ,quantity = ?, unit = ? WHERE uuid = ?",
+		sku,
+		title,
+		description,
+		quantity,
+		unit,
+		uuid,
+	)
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+	if n == 0 {
+		return ErrProductNotFound
+	}
+	return err
 }
