@@ -24,7 +24,6 @@ var migrations = []string{
 
 var (
 	ErrSkuAlreadyExists = errors.New("SKU number already exists")
-	ErrUnexpected       = errors.New("Unexpected error")
 	ErrProductNotFound  = errors.New("Product not found")
 )
 
@@ -33,7 +32,7 @@ type product struct {
 	Title       string  `json:"title"`
 	Description string  `json:"description"`
 	Sku         string  `json:"sku"`
-	Quantity    float64 `json:""`
+	Quantity    float64 `json:"quantity"`
 	Unit        string  `json:"unit"`
 }
 
@@ -109,7 +108,7 @@ func InsertProduct(
 		if errors.As(err, *sqliteErr) && sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
 			return ErrSkuAlreadyExists
 		}
-		return ErrUnexpected
+		return fmt.Errorf("%w", err)
 
 	}
 	return err
@@ -159,4 +158,38 @@ func UpdateProduct(
 		return ErrProductNotFound
 	}
 	return err
+}
+
+func GetProducts(dbConn *sql.DB, limit int64, page int64) ([]product, error) {
+	offset := (page - 1) * limit
+	row, err := dbConn.Query(
+		"SELECT id,sku,title,description,quantity,unit FROM products LIMIT ? OFFSET ?",
+		limit,
+		offset,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%w", err)
+	}
+	defer row.Close()
+	products := []product{}
+	for row.Next() {
+		var productList product
+		err := row.Scan(
+			&productList.ID,
+			&productList.Sku,
+			&productList.Title,
+			&productList.Description,
+			&productList.Unit,
+			&productList.Quantity,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%w", err)
+		}
+		products = append(products, productList)
+
+	}
+	if err = row.Err(); err != nil {
+		return nil, fmt.Errorf("%w", err)
+	}
+	return products, err
 }
